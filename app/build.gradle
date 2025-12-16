@@ -35,7 +35,10 @@ dependencies {
     implementation libs.material
     implementation libs.activity
     implementation libs.constraintlayout
+    implementation libs.core.splashscreen
     testImplementation libs.junit
     androidTestImplementation libs.ext.junit
+    implementation "androidx.security:security-crypto:1.1.0-alpha06"
+
     androidTestImplementation libs.espresso.core
 }

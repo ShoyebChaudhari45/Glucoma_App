@@ -1,0 +1,40 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="160dp"
+    android:height="200dp"
+    android:viewportWidth="160"
+    android:viewportHeight="200">
+
+    <!-- ======================
+         Eye Logo (Top)
+         ====================== -->
+
+    <!-- Outer circle -->
+    <path
+        android:fillColor="#1976D2"
+        android:pathData="M80,10A50,50 0,1 1,79.9,10Z"/>
+
+    <!-- Eye shape -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M80,45C58,45 42,70 42,70s16,25 38,25 38,-25 38,-25 -16,-25 -38,-25z"/>
+
+    <!-- Pupil -->
+    <path
+        android:fillColor="#1976D2"
+        android:pathData="M80,62a9,9 0,1 1,0,18a9,9 0,1 1,0,-18z"/>
+
+    <!-- ======================
+         App Name (Bottom)
+         ====================== -->
+
+    <!-- Text: Glucoma -->
+    <path
+        android:fillColor="#263238"
+        android:pathData="
+            M20,150
+            H140
+            V158
+            H20
+            Z" />
+
+</vector>

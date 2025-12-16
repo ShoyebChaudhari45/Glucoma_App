@@ -6,4 +6,20 @@
     </style>
 
     <style name="Theme.Glucoma" parent="Base.Theme.Glucoma" />
+    <style name="Theme.Glucoma.Splash" parent="Theme.SplashScreen">
+
+        <!-- Background color of splash -->
+        <item name="windowSplashScreenBackground">#AAF2AC</item>
+
+        <!-- Center logo -->
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+
+        <!-- Optional icon background -->
+        <item name="windowSplashScreenIconBackgroundColor">#A9F6AB</item>
+
+        <!-- App theme after splash -->
+        <item name="postSplashScreenTheme">@style/Theme.Glucoma</item>
+
+    </style>
+
 </resources>
