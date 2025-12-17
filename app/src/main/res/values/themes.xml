@@ -1,21 +1,32 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.Glucoma" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+
+    <!-- Base application theme -->
+    <style name="Base.Theme.Glucoma"
+        parent="Theme.Material3.DayNight.NoActionBar">
+
+        <!-- IMPORTANT: prevents white screen -->
+        <item name="android:windowBackground">@color/app_background</item>
+
+        <!-- Optional but recommended -->
+        <item name="colorPrimary">@color/primary</item>
+        <item name="colorOnPrimary">@color/white</item>
+
     </style>
 
+    <!-- Main App Theme -->
     <style name="Theme.Glucoma" parent="Base.Theme.Glucoma" />
+
+    <!-- Splash Theme -->
     <style name="Theme.Glucoma.Splash" parent="Theme.SplashScreen">
 
-        <!-- Background color of splash -->
-        <item name="windowSplashScreenBackground">#AAF2AC</item>
+        <!-- Splash background -->
+        <item name="windowSplashScreenBackground">@color/app_background</item>
 
         <!-- Center logo -->
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
 
         <!-- Optional icon background -->
-        <item name="windowSplashScreenIconBackgroundColor">#A9F6AB</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/app_background</item>
 
         <!-- App theme after splash -->
         <item name="postSplashScreenTheme">@style/Theme.Glucoma</item>

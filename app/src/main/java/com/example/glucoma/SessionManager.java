@@ -7,10 +7,22 @@ import androidx.annotation.NonNull;
 import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
 
+/**
+ * SessionManager
+ *
+ * WHY THIS CLASS EXISTS:
+ * - Securely stores JWT token received ONLY on login
+ * - Determines whether user is authenticated
+ * - Handles logout & account deletion cleanup
+ *
+ * DESIGN PRINCIPLE:
+ * - Token presence == Logged in
+ * - No fake login flags
+ * - Backend is the source of truth
+ */
 public class SessionManager {
 
     private static final String PREF_NAME = "secure_session";
-    private static final String KEY_IS_LOGGED_IN = "is_logged_in";
     private static final String KEY_AUTH_TOKEN = "auth_token";
     private static final String KEY_USER_EMAIL = "user_email";
 
@@ -32,44 +44,46 @@ public class SessionManager {
             );
 
         } catch (Exception e) {
-            throw new RuntimeException("Failed to initialize secure session", e);
+            throw new RuntimeException("Failed to initialize secure session storage", e);
         }
     }
 
-    /* ---------------------------
-       Session State
-     --------------------------- */
+    /* --------------------------------
+       Authentication State
+     -------------------------------- */
 
+    /**
+     * User is logged in ONLY if JWT token exists
+     */
     public boolean isLoggedIn() {
-        return sharedPreferences.getBoolean(KEY_IS_LOGGED_IN, false);
+        return getAuthToken() != null;
     }
 
-    public void setLoggedIn(boolean loggedIn) {
-        sharedPreferences.edit()
-                .putBoolean(KEY_IS_LOGGED_IN, loggedIn)
-                .apply();
-    }
-
-    /* ---------------------------
+    /* --------------------------------
        Token Handling
-     --------------------------- */
+     -------------------------------- */
 
-    public void saveAuthToken(String token) {
+    /**
+     * Save JWT token received from backend on LOGIN
+     */
+    public void saveAuthToken(@NonNull String token) {
         sharedPreferences.edit()
                 .putString(KEY_AUTH_TOKEN, token)
-                .putBoolean(KEY_IS_LOGGED_IN, true)
                 .apply();
     }
 
+    /**
+     * Returns stored JWT token or null
+     */
     public String getAuthToken() {
         return sharedPreferences.getString(KEY_AUTH_TOKEN, null);
     }
 
-    /* ---------------------------
+    /* --------------------------------
        Optional User Info
-     --------------------------- */
+     -------------------------------- */
 
-    public void saveUserEmail(String email) {
+    public void saveUserEmail(@NonNull String email) {
         sharedPreferences.edit()
                 .putString(KEY_USER_EMAIL, email)
                 .apply();
@@ -79,10 +93,16 @@ public class SessionManager {
         return sharedPreferences.getString(KEY_USER_EMAIL, null);
     }
 
-    /* ---------------------------
+    /* --------------------------------
        Logout / Delete Account
-     --------------------------- */
+     -------------------------------- */
 
+    /**
+     * Clears all locally stored session data
+     * MUST be called on:
+     * - Logout
+     * - Delete Account
+     */
     public void clearSession() {
         sharedPreferences.edit().clear().apply();
     }

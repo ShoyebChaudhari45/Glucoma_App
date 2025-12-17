@@ -5,5 +5,8 @@
     <color name="splash_background">#F5F9FC</color>
     <color name="splash_icon_bg">#E3F2FD</color>
     <color name="purple_500">#9C27B0</color>
+    <color name="app_background">#AAF2AC</color>
+    <color name="primary">#1976D2</color>
+
 
 </resources>
