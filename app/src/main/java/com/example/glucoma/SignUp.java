@@ -23,6 +23,17 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+/**
+ * SignUpActivity
+ *
+ * PURPOSE:
+ * - Register new user
+ * - Perform strong client-side validation
+ *
+ * IMPORTANT:
+ * - NO JWT is stored here
+ * - User must login after successful registration
+ */
 public class SignUp extends AppCompatActivity {
 
     private TextInputEditText etName, etMobile, etEmail, etDob, etPassword;
@@ -32,6 +43,7 @@ public class SignUp extends AppCompatActivity {
     private static final Pattern EMAIL_PATTERN =
             Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$");
 
+    // At least 8 chars, 1 uppercase, 1 lowercase, 1 number
     private static final Pattern PASSWORD_PATTERN =
             Pattern.compile("^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{8,}$");
 
@@ -63,6 +75,7 @@ public class SignUp extends AppCompatActivity {
         DatePickerDialog dialog = new DatePickerDialog(
                 this,
                 (view, year, month, day) -> {
+
                     String dob = String.format(
                             Locale.getDefault(),
                             "%02d/%02d/%04d",
@@ -81,7 +94,7 @@ public class SignUp extends AppCompatActivity {
     }
 
     /* ------------------------------
-       Signup with Validations
+       Signup Logic with Validations
      ------------------------------ */
     private void attemptSignup() {
 
@@ -91,47 +104,51 @@ public class SignUp extends AppCompatActivity {
         String dob = etDob.getText().toString().trim();
         String password = etPassword.getText().toString().trim();
 
-        // Name validation
+        // Full Name
         if (name.length() < 3 || !name.matches("[a-zA-Z ]+")) {
-            showError("Enter a valid full name");
+            showError("Please enter a valid full name.");
             return;
         }
 
-        // Mobile validation (India)
+        // Mobile (India)
         if (!mobile.matches("^[6-9]\\d{9}$")) {
-            showError("Enter a valid 10-digit mobile number");
+            showError("Please enter a valid 10-digit mobile number.");
             return;
         }
 
-        // Email validation
+        // Email
         if (!EMAIL_PATTERN.matcher(email).matches()) {
-            showError("Enter a valid email address");
+            showError("Please enter a valid email address.");
             return;
         }
 
-        // DOB validation
+        // DOB
         if (dob.isEmpty()) {
-            showError("Please select your date of birth");
+            showError("Please select your date of birth.");
             return;
         }
 
         if (!isAdult(dob)) {
-            showError("You must be at least 18 years old");
+            showError("You must be at least 18 years old to register.");
             return;
         }
 
-        // Password validation
+        // Password
         if (!PASSWORD_PATTERN.matcher(password).matches()) {
-            showError("Password must be 8+ chars, include upper, lower & number");
+            showError(
+                    "Password must be at least 8 characters and include " +
+                            "uppercase, lowercase, and a number."
+            );
             return;
         }
 
         // API Request
-        SignUpRequest request = new SignUpRequest(
-                name, mobile, email, dob, password
-        );
+        SignUpRequest request =
+                new SignUpRequest(name, mobile, email, dob, password);
 
         AuthApi api = ApiClient.getClient().create(AuthApi.class);
+
+        btnSignup.setEnabled(false);
 
         api.signUp(request).enqueue(new Callback<AuthResponse>() {
 
@@ -139,25 +156,38 @@ public class SignUp extends AppCompatActivity {
             public void onResponse(Call<AuthResponse> call,
                                    Response<AuthResponse> response) {
 
+                btnSignup.setEnabled(true);
+
                 if (response.isSuccessful()) {
 
                     Toast.makeText(
                             SignUp.this,
-                            "Registration successful. Please login.",
+                            "Registration successful. Please log in to continue.",
                             Toast.LENGTH_LONG
                     ).show();
 
-                    startActivity(new Intent(SignUp.this, LoginActivity.class));
+                    startActivity(
+                            new Intent(SignUp.this, LoginActivity.class)
+                    );
                     finish();
 
+                } else if (response.code() == 409) {
+                    showError("An account with this email already exists.");
+                } else if (response.code() >= 500) {
+                    showError("Server is currently unavailable. Please try later.");
                 } else {
-                    showError("Signup failed. Please try again.");
+                    showError("Unable to complete registration. Please try again.");
                 }
             }
 
             @Override
             public void onFailure(Call<AuthResponse> call, Throwable t) {
-                showError("Network error. Please try again.");
+
+                btnSignup.setEnabled(true);
+
+                showError(
+                        "Unable to connect. Please check your internet connection."
+                );
             }
         });
     }
@@ -178,7 +208,8 @@ public class SignUp extends AppCompatActivity {
             Calendar today = Calendar.getInstance();
             int age = today.get(Calendar.YEAR) - dobCal.get(Calendar.YEAR);
 
-            if (today.get(Calendar.DAY_OF_YEAR) < dobCal.get(Calendar.DAY_OF_YEAR)) {
+            if (today.get(Calendar.DAY_OF_YEAR)
+                    < dobCal.get(Calendar.DAY_OF_YEAR)) {
                 age--;
             }
 

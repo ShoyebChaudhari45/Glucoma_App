@@ -32,7 +32,7 @@ public interface AuthApi {
     Call<AuthResponse> login(@Body LoginRequest request);
 
     // -------- Delete Account (MANDATORY for Play Store) --------
-    @DELETE("auth/delete")
+    @DELETE("user/delete")
     Call<Void> deleteAccount(
             @Header("Authorization") String bearerToken
     );

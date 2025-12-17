@@ -1,12 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Profile -->
     <item
-        android:id="@+id/menu_logout"
-        android:title="Logout" />
+        android:id="@+id/menu_profile"
+        android:title="Profile"
+         />
 
+    <!-- History -->
     <item
-        android:id="@+id/menu_delete_account"
-        android:title="Delete Account" />
+        android:id="@+id/menu_history"
+        android:title="History"
+        />
+
+    <!-- Settings -->
+    <item
+        android:id="@+id/menu_privacy_policy"
+        android:title="Privacy Policy"
+         />
+
+    <group android:id="@+id/group_account"
+        android:checkableBehavior="none">
+
+        <item
+            android:id="@+id/menu_logout"
+            android:title="Logout"
+             />
+
+        <item
+            android:id="@+id/menu_delete_account"
+            android:title="Delete Account"
+            android:titleCondensed="Delete"
+            android:enabled="true" />
+
+    </group>
 
 </menu>

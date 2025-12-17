@@ -10,9 +10,9 @@
         android:id="@+id/topAppBar"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="?attr/colorPrimary"
         android:title="Glaucoma Risk Screening"
         android:titleTextColor="@android:color/white"
+        android:background="?attr/colorPrimary"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"/>
@@ -27,15 +27,39 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
+        <!-- Image Preview -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardPreview"
+            android:layout_width="0dp"
+            android:layout_height="200dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="4dp"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent">
+
+            <ImageView
+                android:id="@+id/imgPreview"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_image_placeholder"
+                android:contentDescription="Selected retina image"/>
+
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Camera Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCamera"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="Capture Retina Image"
-            app:layout_constraintTop_toTopOf="parent"
+            android:text="Capture Image"
+            app:layout_constraintTop_toBottomOf="@id/cardPreview"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"/>
+            app:layout_constraintEnd_toEndOf="parent"
+            android:layout_marginTop="24dp"/>
 
+        <!-- Gallery Button -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnGallery"
             android:layout_width="0dp"
@@ -44,13 +68,50 @@
             app:layout_constraintTop_toBottomOf="@id/btnCamera"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            android:layout_marginTop="16dp"/>
+            android:layout_marginTop="12dp"/>
 
-        <TextView
-            android:id="@+id/txtDisclaimer"
+        <!-- Detect Button -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnDetect"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:text="This app provides glaucoma risk screening and awareness only. It does not provide medical diagnosis."
+            android:text="Analyze Image"
+            android:enabled="false"
+            app:layout_constraintTop_toBottomOf="@id/btnGallery"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            android:layout_marginTop="20dp"/>
+
+        <!-- Progress -->
+        <LinearLayout
+            android:id="@+id/layoutProgress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone"
+            android:gravity="center"
+            app:layout_constraintTop_toBottomOf="@id/btnDetect"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            android:layout_marginTop="24dp">
+
+            <ProgressBar
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"/>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Analyzing image..."
+                android:textSize="14sp"
+                android:layout_marginTop="8dp"/>
+        </LinearLayout>
+
+        <!-- Disclaimer -->
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:text="This app provides glaucoma risk screening and awareness only. It is not a medical diagnosis."
             android:textSize="12sp"
             android:gravity="center"
             app:layout_constraintBottom_toBottomOf="parent"

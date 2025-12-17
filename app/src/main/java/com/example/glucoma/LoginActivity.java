@@ -25,12 +25,13 @@ import retrofit2.Response;
  *
  * PURPOSE:
  * - Authenticate user
- * - Receive JWT token from backend
+ * - Receive JWT token
  * - Save token securely
  *
- * IMPORTANT:
- * - JWT comes ONLY from login
- * - Token presence = authenticated
+ * UX PRINCIPLES:
+ * - Never mislead user
+ * - Clear distinction between:
+ *   credentials issue vs server/network issue
  */
 public class LoginActivity extends AppCompatActivity {
 
@@ -64,33 +65,40 @@ public class LoginActivity extends AppCompatActivity {
         String email = etEmail.getText().toString().trim();
         String password = etPassword.getText().toString().trim();
 
-        // Email validation
+        /* ---------------------------
+           Input Validation
+         --------------------------- */
+
         if (!EMAIL_PATTERN.matcher(email).matches()) {
-            showError("Enter a valid email address");
+            showError("Please enter a valid email address.");
             return;
         }
 
-        // Password validation
         if (password.length() < 8) {
-            showError("Enter a valid password");
+            showError("Password must be at least 8 characters.");
             return;
         }
 
         AuthApi api = ApiClient.getClient().create(AuthApi.class);
-
         LoginRequest request = new LoginRequest(email, password);
-        api.login(request)
-                .enqueue(new Callback<AuthResponse>() {
+
+        btnLogin.setEnabled(false);
+
+        api.login(request).enqueue(new Callback<AuthResponse>() {
 
             @Override
             public void onResponse(Call<AuthResponse> call,
                                    Response<AuthResponse> response) {
 
+                btnLogin.setEnabled(true);
+
+                /* ---------------------------
+                   SUCCESS CASE
+                 --------------------------- */
                 if (response.isSuccessful() && response.body() != null) {
 
                     AuthResponse auth = response.body();
 
-                    // ✅ JWT is the source of truth
                     if (auth.accessToken != null && !auth.accessToken.isEmpty()) {
 
                         sessionManager.saveAuthToken(auth.accessToken);
@@ -106,22 +114,51 @@ public class LoginActivity extends AppCompatActivity {
                         startActivity(intent);
 
                     } else {
-                        showError(
-                                auth.message != null
-                                        ? auth.message
-                                        : "Invalid login credentials"
-                        );
+                        showError("Login failed. Please try again.");
                     }
 
+                    return;
+                }
+
+                /* ---------------------------
+                   ERROR HANDLING BY STATUS
+                 --------------------------- */
+                int code = response.code();
+
+                if (code == 401) {
+                    showError("Incorrect email or password.");
+                } else if (code == 400) {
+                    showError("Invalid login request. Please check details.");
+                } else if (code >= 500) {
+                    showError("Server is currently unavailable. Please try later.");
                 } else {
-                    showError("Invalid email or password");
+                    showError("Unexpected error occurred. Please try again.");
                 }
             }
 
-            @Override
-            public void onFailure(Call<AuthResponse> call, Throwable t) {
-                showError("Network error. Please try again.");
-            }
+//            @Override
+//            public void onFailure(Call<AuthResponse> call, Throwable t) {
+//
+//                btnLogin.setEnabled(true);
+//
+//                showError(
+//                        "Unable to connect to server. " +
+//                                "Please check your internet connection."
+//                );
+//            }
+@Override
+public void onFailure(Call<AuthResponse> call, Throwable t) {
+    btnLogin.setEnabled(true);
+
+    t.printStackTrace(); // 👈 MUST
+
+    Toast.makeText(
+            LoginActivity.this,
+            "Error: " + t.getClass().getSimpleName() + "\n" + t.getMessage(),
+            Toast.LENGTH_LONG
+    ).show();
+}
+
         });
     }
 

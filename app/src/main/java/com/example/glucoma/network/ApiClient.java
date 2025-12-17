@@ -7,7 +7,7 @@ import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ApiClient {
 
-    private static final String BASE_URL = "https://implemental-temple-biparietal.ngrok-free.dev/";
+    private static final String BASE_URL = "https://melia-unequipped-noncoercively.ngrok-free.dev/";
 
     private static Retrofit retrofit;
 

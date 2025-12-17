@@ -1,10 +1,14 @@
 package com.example.glucoma;
 
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
+import android.widget.ImageView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AlertDialog;
@@ -14,9 +18,9 @@ import com.example.glucoma.network.ApiClient;
 import com.example.glucoma.network.AuthApi;
 import com.example.glucoma.network.PredictionApi;
 import com.example.glucoma.network.model.PredictionResponse;
-import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
 
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 
 import okhttp3.MediaType;
@@ -29,9 +33,14 @@ import retrofit2.Response;
 public class HomeActivity extends AppCompatActivity {
 
     private static final int PICK_IMAGE = 101;
+    private static final int CAPTURE_IMAGE = 102;
 
     private SessionManager sessionManager;
-    private MaterialButton btnCamera, btnGallery;
+
+    private MaterialButton btnCamera, btnGallery, btnDetect;
+    private ImageView imgPreview;
+    private View layoutProgress;
+
     private Uri selectedImageUri;
 
     @Override
@@ -40,128 +49,32 @@ public class HomeActivity extends AppCompatActivity {
 
         sessionManager = new SessionManager(this);
 
-        // 🔐 Protect HomeActivity
+        // 🔐 Protect screen
         if (!sessionManager.isLoggedIn()) {
             redirectToLogin();
             return;
         }
 
         setContentView(R.layout.activity_home);
-
-        MaterialToolbar toolbar = findViewById(R.id.topAppBar);
-        setSupportActionBar(toolbar);
+        setSupportActionBar(findViewById(R.id.topAppBar));
 
         btnCamera = findViewById(R.id.btnCamera);
         btnGallery = findViewById(R.id.btnGallery);
+        btnDetect = findViewById(R.id.btnDetect);
+        imgPreview = findViewById(R.id.imgPreview);
+        layoutProgress = findViewById(R.id.layoutProgress);
 
-        // Camera (later)
-        btnCamera.setOnClickListener(v ->
-                Toast.makeText(this,
-                        "Camera feature coming soon",
-                        Toast.LENGTH_SHORT).show());
+        btnDetect.setEnabled(false);
+        layoutProgress.setVisibility(View.GONE);
 
-        // Gallery picker
+        btnCamera.setOnClickListener(v -> openCamera());
         btnGallery.setOnClickListener(v -> openGallery());
+        btnDetect.setOnClickListener(v -> uploadImageToBackend());
     }
 
-    /* ---------------------------
-       Gallery Picker
-     --------------------------- */
-
-    private void openGallery() {
-        Intent intent = new Intent(Intent.ACTION_PICK);
-        intent.setType("image/*");
-        startActivityForResult(intent, PICK_IMAGE);
-    }
-
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-
-        if (requestCode == PICK_IMAGE && resultCode == RESULT_OK && data != null) {
-            selectedImageUri = data.getData();
-            uploadImageToBackend();
-        }
-    }
-
-    /* ---------------------------
-       Upload & Predict
-     --------------------------- */
-
-    private void uploadImageToBackend() {
-
-        if (selectedImageUri == null) {
-            Toast.makeText(this,
-                    "No image selected",
-                    Toast.LENGTH_SHORT).show();
-            return;
-        }
-
-        try {
-            File file = FileUtils.getFileFromUri(this, selectedImageUri);
-
-            RequestBody requestFile =
-                    RequestBody.create(
-                            file,
-                            MediaType.parse("image/*")
-                    );
-
-            MultipartBody.Part body =
-                    MultipartBody.Part.createFormData(
-                            "image",
-                            file.getName(),
-                            requestFile
-                    );
-
-            PredictionApi api =
-                    ApiClient.getClient().create(PredictionApi.class);
-
-            api.predict(
-                    "Bearer " + sessionManager.getAuthToken(),
-                    body
-            ).enqueue(new Callback<PredictionResponse>() {
-
-                @Override
-                public void onResponse(Call<PredictionResponse> call,
-                                       Response<PredictionResponse> response) {
-
-                    if (response.isSuccessful() && response.body() != null) {
-
-                        PredictionResponse result = response.body();
-
-                        Intent intent =
-                                new Intent(HomeActivity.this, ResultActivity.class);
-
-                        intent.putExtra("prediction", result.prediction);
-                        intent.putExtra("confidence", result.confidence);
-                        startActivity(intent);
-
-                    } else {
-                        Toast.makeText(HomeActivity.this,
-                                "Prediction failed",
-                                Toast.LENGTH_LONG).show();
-                    }
-                }
-
-                @Override
-                public void onFailure(Call<PredictionResponse> call, Throwable t) {
-                    Toast.makeText(HomeActivity.this,
-                            "Network error",
-                            Toast.LENGTH_LONG).show();
-                }
-            });
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            Toast.makeText(this,
-                    "Failed to process image",
-                    Toast.LENGTH_LONG).show();
-        }
-    }
-
-    /* ---------------------------
-       Menu
-     --------------------------- */
+  /* -------------------------
+       MENU
+     ------------------------- */
 
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
@@ -172,12 +85,29 @@ public class HomeActivity extends AppCompatActivity {
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
 
-        if (item.getItemId() == R.id.menu_logout) {
+        int id = item.getItemId();
+
+        if (id == R.id.menu_profile) {
+            startActivity(new Intent(this, ProfileActivity.class));
+            return true;
+        }
+
+        if (id == R.id.menu_history) {
+            startActivity(new Intent(this, HistoryActivity.class));
+            return true;
+        }
+
+        if (id == R.id.menu_privacy_policy) {
+            startActivity(new Intent(this, PrivacyPolicyActivity.class));
+            return true;
+        }
+
+        if (id == R.id.menu_logout) {
             logout();
             return true;
         }
 
-        if (item.getItemId() == R.id.menu_delete_account) {
+        if (id == R.id.menu_delete_account) {
             confirmDeleteAccount();
             return true;
         }
@@ -185,23 +115,22 @@ public class HomeActivity extends AppCompatActivity {
         return super.onOptionsItemSelected(item);
     }
 
-    /* ---------------------------
-       Logout
-     --------------------------- */
+    /* =========================================================
+       LOGOUT / DELETE
+     ========================================================= */
 
     private void logout() {
         sessionManager.clearSession();
         redirectToLogin();
     }
 
-    /* ---------------------------
-       Delete Account (leave for later)
-     --------------------------- */
-
     private void confirmDeleteAccount() {
         new AlertDialog.Builder(this)
                 .setTitle("Delete Account")
-                .setMessage("This will permanently delete your account and all associated data.")
+                .setMessage(
+                        "This will permanently delete your account and all associated data. " +
+                                "This action cannot be undone."
+                )
                 .setPositiveButton("Delete", (d, w) -> deleteAccount())
                 .setNegativeButton("Cancel", null)
                 .show();
@@ -221,17 +150,147 @@ public class HomeActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(Call<Void> call, Throwable t) {
-                        Toast.makeText(HomeActivity.this,
-                                "Failed to delete account",
-                                Toast.LENGTH_LONG).show();
+                        showError("Failed to delete account. Try again.");
                     }
                 });
     }
 
+    /* =========================================================
+       CAMERA & GALLERY
+     ========================================================= */
+
+    private void openCamera() {
+        Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+        startActivityForResult(intent, CAPTURE_IMAGE);
+    }
+
+    private void openGallery() {
+        Intent intent = new Intent(Intent.ACTION_PICK);
+        intent.setType("image/*");
+        startActivityForResult(intent, PICK_IMAGE);
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (resultCode != RESULT_OK || data == null) return;
+
+        // 📁 Gallery
+        if (requestCode == PICK_IMAGE) {
+            selectedImageUri = data.getData();
+        }
+
+        // 📸 Camera
+        else if (requestCode == CAPTURE_IMAGE) {
+            Bitmap bitmap = (Bitmap) data.getExtras().get("data");
+            selectedImageUri = getImageUriFromBitmap(bitmap);
+        }
+
+        if (selectedImageUri != null) {
+            imgPreview.setImageURI(selectedImageUri);
+            btnDetect.setEnabled(true);
+        }
+    }
+
+    /* =========================================================
+       IMAGE → URI (Camera Fix)
+     ========================================================= */
+
+    private Uri getImageUriFromBitmap(Bitmap bitmap) {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 100, bytes);
+
+        String path = MediaStore.Images.Media.insertImage(
+                getContentResolver(),
+                bitmap,
+                "captured_image",
+                null
+        );
+
+        return Uri.parse(path);
+    }
+
+    /* =========================================================
+       UPLOAD & PREDICT
+     ========================================================= */
+
+    private void uploadImageToBackend() {
+
+        if (selectedImageUri == null) {
+            showError("Please select an image first.");
+            return;
+        }
+
+        layoutProgress.setVisibility(View.VISIBLE);
+        btnDetect.setEnabled(false);
+
+        try {
+            File file = FileUtils.getFileFromUri(this, selectedImageUri);
+
+            RequestBody reqFile =
+                    RequestBody.create(file, MediaType.parse("image/*"));
+
+            MultipartBody.Part body =
+                    MultipartBody.Part.createFormData(
+                            "image",
+                            file.getName(),
+                            reqFile
+                    );
+
+            PredictionApi api =
+                    ApiClient.getClient().create(PredictionApi.class);
+
+            api.predict(
+                    "Bearer " + sessionManager.getAuthToken(),
+                    body
+            ).enqueue(new Callback<PredictionResponse>() {
+
+                @Override
+                public void onResponse(Call<PredictionResponse> call,
+                                       Response<PredictionResponse> response) {
+
+                    layoutProgress.setVisibility(View.GONE);
+
+                    if (response.isSuccessful() && response.body() != null) {
+
+                        Intent intent =
+                                new Intent(HomeActivity.this, ResultActivity.class);
+                        intent.putExtra("prediction", response.body().prediction);
+                        intent.putExtra("confidence", response.body().confidence);
+                        startActivity(intent);
+
+                    } else {
+                        showError("Unable to analyze image. Please try again.");
+                        btnDetect.setEnabled(true);
+                    }
+                }
+
+                @Override
+                public void onFailure(Call<PredictionResponse> call, Throwable t) {
+                    layoutProgress.setVisibility(View.GONE);
+                    btnDetect.setEnabled(true);
+                    showError("Network error. Please try again.");
+                }
+            });
+
+        } catch (Exception e) {
+            layoutProgress.setVisibility(View.GONE);
+            btnDetect.setEnabled(true);
+            showError("Failed to process image.");
+        }
+    }
+
+    /* =========================================================
+       HELPERS
+     ========================================================= */
+
+    private void showError(String msg) {
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+    }
+
     private void redirectToLogin() {
-        Intent intent = new Intent(this, LoginActivity.class);
-        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(intent);
+        startActivity(new Intent(this, LoginActivity.class));
         finish();
     }
 }
